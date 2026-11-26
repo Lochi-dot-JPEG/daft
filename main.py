@@ -30,8 +30,8 @@ def main(args):
         print("Could not parse configuration. Exploding!")
         sys.exit()
 
-    print("Site name is " + configuration.site_name)
-    print("Footer text is " + configuration.footer_text)
+    print("Site name is " + configuration.get_value("site-name"))
+    print("Footer text is " + configuration.get_value("footer-text"))
 
 
 args = parser.parse_args()
