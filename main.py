@@ -25,7 +25,8 @@ REQUIRED_TAGS = ["title", "layout"]
 
 
 nav_rendered = ""
-footer_text = ""
+
+site_config: config.Config
 
 
 def build():
@@ -90,7 +91,8 @@ def render_page(input_dir: str, file_path: str) -> str | None:
     rendered = rendered.replace("{{ title }}", title)
 
     rendered = rendered.replace("{{ nav }}", nav_rendered)
-    rendered = rendered.replace("{{ footer }}", footer_text)
+    rendered = rendered.replace("{{ footer }}", site_config.get_value("footer-text"))
+    rendered = rendered.replace("{{ site-name }}", site_config.get_value("site-name"))
 
     return rendered
 
@@ -105,6 +107,8 @@ def main(args):
     if configuration == None:
         print("Could not parse configuration. Exploding!")
         sys.exit()
+    global site_config
+    site_config = configuration
 
     categories = get_categories(input_dir)
 
@@ -112,13 +116,9 @@ def main(args):
     nav_links: list[tuple[str, str]] = []
     nav_links.append((configuration.get_value("site-name"), "/"))
     for c in categories:
-        nav_links.append((c, c))
-    print("nav_links")
-    print(nav_links)
+        nav_links.append((c, "/" + c + "/"))
     global nav_rendered
     nav_rendered = render_nav(nav_links)
-    global footer_text
-    footer_text = configuration.get_value("footer-text")
 
     # Create output directory
     if not os.path.exists(output_dir):
@@ -146,8 +146,6 @@ def render_nav(links: list[tuple[str, str]], separator=" ") -> str:
 
 
 def render_category(input_directory, output_dir, category):
-    print("rendering " + category)
-
     page_content = render_page(
         input_directory,
         input_directory + "pages/" + category + "index.md",
