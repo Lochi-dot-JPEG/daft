@@ -146,17 +146,44 @@ def render_nav(links: list[tuple[str, str]], separator=" ") -> str:
 
 
 def render_category(input_directory, output_dir, category):
-    page_content = render_page(
-        input_directory,
-        input_directory + "pages/" + category + "index.md",
-    )
-    if page_content == None:
-        print("Could not render page")
-        sys.exit()
+    full_in_dir = input_directory + "pages/" + category
+
+    subpages = []
+    files = os.listdir(full_in_dir)
+    for f in files:
+        if os.path.isfile(full_in_dir + f) and f != "index.md":
+            subpages.append(os.path.splitext(f)[0])
 
     if not os.path.exists(output_dir + category):
         os.mkdir(output_dir + category)
 
+    # Add links to subpages and render
+    links_text = ""
+    for p in subpages:
+        page_content = render_page(
+            input_directory,
+            full_in_dir + p + ".md",
+        )
+        print(full_in_dir + p + ".md")
+        if page_content == None:
+            print("Could not render page " + p)
+            sys.exit()
+
+        if not os.path.exists(output_dir + category + p + "/"):
+            os.mkdir(output_dir + category + p + "/")
+        with open(output_dir + category + p + "/index.html", "w") as f:
+            print("opens " + output_dir + category + p + ".html")
+            f.write(page_content)
+        links_text += '<a href="/' + category + p + '/">' + p + "</a>"
+
+    page_content = render_page(
+        input_directory,
+        full_in_dir + "index.md",
+    )
+    if page_content == None:
+        print("Could not render page")
+        sys.exit()
+    page_content = page_content.replace("{{ links }}", links_text)
     with open(output_dir + category + "index.html", "w") as f:
         f.write(page_content)
 
