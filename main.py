@@ -1,12 +1,17 @@
 #!/bin/python3
 
 import argparse
-import feedgen
-import sys
-import config
 import os
+import shutil
 import subprocess
+import sys
+
+# Third party
+import feedgen
 import yaml
+
+# Local
+import config
 
 parser = argparse.ArgumentParser(description="A static site generator")
 
