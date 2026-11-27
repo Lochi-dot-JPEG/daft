@@ -1,0 +1,7 @@
+
+dependencies:
+	- python-feedgen
+	- lowmark
+	- python-yaml
+
+licensed under gnu agpl 3.0
