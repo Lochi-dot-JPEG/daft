@@ -1,0 +1,15 @@
+* {
+  font-size: 1.1em;
+  font-family: serif;
+}
+body {
+  color: black;
+  background-color: lightgrey;
+  max-width: 80rem;
+  padding: 2rem;
+  margin: auto;
+}
+main,
+footer,
+nav {
+}

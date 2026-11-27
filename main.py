@@ -25,6 +25,7 @@ REQUIRED_TAGS = ["title", "layout"]
 
 
 nav_rendered = ""
+footer_text = ""
 
 
 def build():
@@ -89,6 +90,7 @@ def render_page(input_dir: str, file_path: str) -> str | None:
     rendered = rendered.replace("{{ title }}", title)
 
     rendered = rendered.replace("{{ nav }}", nav_rendered)
+    rendered = rendered.replace("{{ footer }}", footer_text)
 
     return rendered
 
@@ -115,17 +117,20 @@ def main(args):
     print(nav_links)
     global nav_rendered
     nav_rendered = render_nav(nav_links)
+    global footer_text
+    footer_text = configuration.get_value("footer-text")
 
     # Create output directory
     if not os.path.exists(output_dir):
         os.mkdir(output_dir)
 
-    # Generate home page
-    print(input_dir + "index.md")
-
+    # Render pages
     render_category(input_dir, output_dir, "")
     for c in categories:
         render_category(input_dir, output_dir, c + "/")
+
+    # Copy static assets
+    shutil.copytree(input_dir + "assets/", output_dir, dirs_exist_ok=True)
 
 
 def render_nav(links: list[tuple[str, str]], separator=" ") -> str:
