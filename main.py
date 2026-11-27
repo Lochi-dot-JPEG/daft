@@ -16,7 +16,10 @@ parser.add_argument(
     "--out",
 )
 
-REQUIRED_TAGS = ["title", "template"]
+REQUIRED_TAGS = ["title", "layout"]
+
+
+nav_rendered = ""
 
 
 def build():
@@ -67,46 +70,87 @@ def render_page(input_dir: str, file_path: str) -> str | None:
                 return None
         print(data)
 
-    # Render into template
-    template = data["template"]
-    with open(input_dir + "templates/" + template) as t:
+    # Render into layout
+    layout = data["layout"]
+    with open(input_dir + "layouts/" + layout) as t:
         rendered = t.read()
 
     if not "{{ content }}" in rendered:
-        print("No {{ content }} found in " + template)
+        print("No {{ content }} found in " + layout)
     rendered = rendered.replace("{{ content }}", page_content)
 
     # Replace directives
     title = data["title"]
     rendered = rendered.replace("{{ title }}", title)
 
-    print(rendered)
+    rendered = rendered.replace("{{ nav }}", nav_rendered)
 
     return rendered
 
 
 def main(args):
-    output_directory = "out/" if args.out == None else args.out + "/"
-    input_directory = args.project + "/"
+    output_dir = "out/" if args.out == None else args.out + "/"
+    input_dir = args.project + "/"
     configuration = None
-    with open(input_directory + "config") as c:
+    with open(input_dir + "config") as c:
         configuration = config.parse_config(c.read())
 
     if configuration == None:
         print("Could not parse configuration. Exploding!")
         sys.exit()
 
-    print("Site name is " + configuration.get_value("site-name"))
-    print("Footer text is " + configuration.get_value("footer-text"))
+    categories = get_categories(input_dir)
 
-    pages = get_categories(input_directory)
+    # Render navigation
+    nav_links: list[tuple[str, str]] = []
+    nav_links.append((configuration.get_value("site-name"), "/"))
+    for c in categories:
+        nav_links.append((c, c))
+    print("nav_links")
+    print(nav_links)
+    global nav_rendered
+    nav_rendered = render_nav(nav_links)
+
+    # Create output directory
+    if not os.path.exists(output_dir):
+        os.mkdir(output_dir)
 
     # Generate home page
+    print(input_dir + "index.md")
 
-    print(input_directory + "index.md")
-    page_content = render_page(input_directory, input_directory + "pages/index.md")
-    if page_content is str:
-        print("created " + page_content)
+    render_category(input_dir, output_dir, "")
+    for c in categories:
+        render_category(input_dir, output_dir, c + "/")
+
+
+def render_nav(links: list[tuple[str, str]], separator=" ") -> str:
+    out = ""
+    first = True
+    for i in links:
+        if first:
+            first = False
+        else:
+            out += separator
+        out += "<a href=" + i[1] + ">" + i[0] + "</a>"
+    return out
+
+
+def render_category(input_directory, output_dir, category):
+    print("rendering " + category)
+
+    page_content = render_page(
+        input_directory,
+        input_directory + "pages/" + category + "index.md",
+    )
+    if page_content == None:
+        print("Could not render page")
+        sys.exit()
+
+    if not os.path.exists(output_dir + category):
+        os.mkdir(output_dir + category)
+
+    with open(output_dir + category + "index.html", "w") as f:
+        f.write(page_content)
 
 
 # Generate each category

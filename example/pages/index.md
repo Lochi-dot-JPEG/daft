@@ -1,6 +1,6 @@
 ---
 title: "The Home Page"
-template: page.html
+layout: page.html
 tags:
   - "home"
   - "slop"
