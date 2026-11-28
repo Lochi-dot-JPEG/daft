@@ -59,7 +59,6 @@ def render_page(input_dir: str, file_path: str, page_path: str) -> Page:
     with open(file_path) as f:
         raw_content = f.read()
         metadata_split = raw_content.split("---\n")
-        print(len(metadata_split))
         if len(metadata_split) < 3:
             print("Missing metadata")
             sys.exit()
@@ -70,7 +69,6 @@ def render_page(input_dir: str, file_path: str, page_path: str) -> Page:
             if not t in data:
                 print("Metadata of " + file_path + " missing key: " + t)
                 sys.exit()
-        print(data)
 
     # Render into layout
     layout = data["layout"]

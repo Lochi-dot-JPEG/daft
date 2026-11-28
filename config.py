@@ -1,3 +1,6 @@
+import sys
+
+
 class Config:
     def __init__(self, type: str):
         self.values: dict[str, str] = {}
@@ -8,12 +11,12 @@ class Config:
                 self.valid_keys = CATEGORY_KEYS
 
     def add(self, key: str, value: str):
-        # if key not in MAIN_KEYS:
-        # print("Key " + key + " not a valid keys")
-        # return
+        if key not in self.valid_keys:
+            print("Key " + key + " not a valid keys")
+            sys.exit()
         if key in self.values:
             print(key + " listed twice.")
-            return
+            sys.exit()
         self.values[key] = value
 
     def get(self, key: str):
