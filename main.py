@@ -26,11 +26,6 @@ nav_rendered = ""
 site_config: config.Config
 
 
-class CategoryConfig:
-    def __init__(self, needs_dates: bool):
-        self.needs_dates = needs_dates
-
-
 class Page:
     def __init__(self, file_path: str, render: str, metadata: dict[str, str]):
         self.render = render
@@ -91,8 +86,8 @@ def render_page(input_dir: str, file_path: str, page_path: str) -> Page:
     rendered = rendered.replace("{{ title }}", title)
 
     rendered = rendered.replace("{{ nav }}", nav_rendered)
-    rendered = rendered.replace("{{ footer }}", site_config.get_value("footer-text"))
-    rendered = rendered.replace("{{ site-name }}", site_config.get_value("site-name"))
+    rendered = rendered.replace("{{ footer }}", site_config.get("footer-text"))
+    rendered = rendered.replace("{{ site-name }}", site_config.get("site-name"))
 
     return Page(page_path, rendered, data)
 
@@ -102,7 +97,7 @@ def main(args):
     input_dir = args.project + "/"
     configuration = None
     with open(input_dir + "config") as c:
-        configuration = config.parse_config(c.read())
+        configuration = config.parse_config(c.read(), "main")
 
     if configuration == None:
         print("Could not parse configuration. Exploding!")
@@ -114,7 +109,7 @@ def main(args):
 
     # Render navigation
     nav_links: list[tuple[str, str]] = []
-    nav_links.append((configuration.get_value("site-name"), "/"))
+    nav_links.append((configuration.get("site-name"), "/"))
     nav_links.extend([(c, f"/{c}/") for c in categories])
 
     global nav_rendered
@@ -125,7 +120,13 @@ def main(args):
         os.mkdir(output_dir)
 
     # Render pages
-    render_category(input_dir, output_dir, "")
+    # render_category(input_dir, output_dir, "")
+
+    # Render main category page
+    page_content = render_page(input_dir, input_dir + "pages/index.md", "/")
+    with open(output_dir + "index.html", "w") as f:
+        f.write(page_content.render)
+
     for c in categories:
         render_category(input_dir, output_dir, f"{c}/")
 
@@ -148,12 +149,19 @@ def render_nav(links: list[tuple[str, str]], separator=" ") -> str:
 def render_category(input_directory, output_dir, category):
     full_in_dir = input_directory + "pages/" + category
 
-    config = CategoryConfig(True)
+    if not os.path.exists(full_in_dir + "config"):
+        print(f"Missing config for category {category}")
+        sys.exit()
+
+    with open(full_in_dir + "config") as conf:
+        category_opts = config.parse_config(conf.read(), "category")
+        if category_opts == None:
+            sys.exit()
 
     subpages = []
     files = os.listdir(full_in_dir)
     for f in files:
-        if os.path.isfile(full_in_dir + f) and f != "index.md":
+        if os.path.isfile(full_in_dir + f) and f != "index.md" and f.endswith(".md"):
             subpages.append(os.path.splitext(f)[0])
 
     if not os.path.exists(output_dir + category):
@@ -165,9 +173,9 @@ def render_category(input_directory, output_dir, category):
         render_page(input_directory, full_in_dir + p + ".md", p) for p in subpages
     )
 
-    if config.needs_dates:
+    if category_opts.get("needs-dates"):
         for p in subpages_rendered:
-            if config.needs_dates and not "date" in p.metadata:
+            if category_opts.get("needs-dates") and not "date" in p.metadata:
                 print(f"Post {p.file_path} is missing date metadata")
                 sys.exit()
         sorter = lambda c: c.metadata["date"]
@@ -183,7 +191,7 @@ def render_category(input_directory, output_dir, category):
         with open(output_dir + category + p.file_path + "/index.html", "w") as f:
             f.write(p.render)
 
-        if config.needs_dates:
+        if category_opts.get("needs-dates"):
             links_text += f'<li><a href="/{category}{p.file_path}/">{p.metadata["date"]} - {p.metadata["title"]}</a></li>\n'
         else:
             links_text += f'<li><a href="/{category}{p.file_path}/">{p.metadata["title"]}</a></li>\n'

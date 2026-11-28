@@ -1,35 +1,53 @@
 class Config:
-    def __init__(self):
+    def __init__(self, type: str):
         self.values: dict[str, str] = {}
+        match type:
+            case "main":
+                self.valid_keys = MAIN_KEYS
+            case "category":
+                self.valid_keys = CATEGORY_KEYS
 
-    def add_value(self, key: str, value: str):
-        if key not in KEYS:
-            print("Key " + key + " not a valid keys")
-            return
+    def add(self, key: str, value: str):
+        # if key not in MAIN_KEYS:
+        # print("Key " + key + " not a valid keys")
+        # return
         if key in self.values:
             print(key + " listed twice.")
             return
         self.values[key] = value
 
-    def get_value(self, key: str) -> str:
-        return self.values[key]
+    def get(self, key: str):
+        match self.values[key]:
+            case "true":
+                return True
+            case "false":
+                return False
+            case _:
+                return self.values[key]
 
-    def has_all_values(self) -> bool:
-        for key in KEYS:
+    def has_all_keys(self) -> bool:
+        for key in self.valid_keys:
             if key not in self.values:
-                print("Configuration missing key" + key)
+                print("Configuration missing key " + key)
                 return False
         return True
 
 
-KEYS = [
+MAIN_KEYS = [
     "site-name",
     "footer-text",
 ]
 
+CATEGORY_KEYS = [
+    "list-posts",
+    # "group-posts",  # unimplemented
+    "needs-dates",
+    "show-in-header",
+]
 
-def parse_config(file: str) -> Config | None:
-    config = Config()
+
+def parse_config(file: str, type) -> Config | None:
+    config = Config(type)
     lines = file.splitlines()
     for line in lines:
         split = line.split(None, 1)
@@ -38,9 +56,9 @@ def parse_config(file: str) -> Config | None:
             continue
         if len(split) < 2:
             continue
-        config.add_value(split[0], split[1])
+        config.add(split[0], split[1])
 
-    if not config.has_all_values():
+    if not config.has_all_keys():
         print("Missing keys")
         return None
 
