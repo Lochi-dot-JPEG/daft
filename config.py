@@ -17,6 +17,19 @@ class Config:
         if key in self.values:
             print(key + " listed twice.")
             sys.exit()
+        if key in BOOLEAN_KEYS:
+            match value:
+                case "true" | "false":
+                    pass
+                case a:
+                    print(f"{key} must be true or false, found {a}")
+                    sys.exit()
+        else:
+            match value:
+                case "true" | "false":
+                    print(f"{key} must not be true or false")
+                    sys.exit()
+
         self.values[key] = value
 
     def get(self, key: str):
@@ -44,6 +57,12 @@ MAIN_KEYS = [
 CATEGORY_KEYS = [
     "list-posts",
     # "group-posts",  # unimplemented
+    "needs-dates",
+    "show-in-header",
+]
+
+BOOLEAN_KEYS = [
+    "list-posts",
     "needs-dates",
     "show-in-header",
 ]
