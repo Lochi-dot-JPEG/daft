@@ -33,13 +33,29 @@ class Page:
         self.file_path = file_path
 
 
-def get_categories(input_dir: str) -> list[str]:
+class Category:
+    def __init__(self, name: str, config: config.Config):
+        self.name = name
+        self.config = config
+
+
+def get_categories(input_dir: str) -> list[Category]:
     categories = []
     pages_directory = input_dir + "pages/"
     pages_root = os.listdir(pages_directory)
     for p in pages_root:
         if os.path.isdir(pages_directory + p):
-            categories.append(p)
+            if not os.path.exists(f"{pages_directory}{p}/config"):
+                print(f"Missing config for category {p}")
+                sys.exit()
+
+            with open(f"{pages_directory}{p}/config") as conf:
+                category_opts = config.parse_config(conf.read(), "category")
+                if category_opts == None:
+                    print(f"Couldnt parse config {p}")
+                    sys.exit()
+            categories.append(Category(p + "/", category_opts))
+
     return categories
 
 
@@ -108,7 +124,9 @@ def main(args):
     # Render navigation
     nav_links: list[tuple[str, str]] = []
     nav_links.append((configuration.get("site-name"), "/"))
-    nav_links.extend([(c, f"/{c}/") for c in categories])
+    nav_links.extend(
+        [(c.name, f"/{c.name}/") for c in categories if c.config.get("show-in-header")]
+    )
 
     global nav_rendered
     nav_rendered = render_nav(nav_links)
@@ -126,7 +144,7 @@ def main(args):
         f.write(page_content.render)
 
     for c in categories:
-        render_category(input_dir, output_dir, f"{c}/")
+        render_category(input_dir, output_dir, c)
 
     # Copy static assets
     shutil.copytree(input_dir + "assets/", output_dir, dirs_exist_ok=True)
@@ -144,17 +162,8 @@ def render_nav(links: list[tuple[str, str]], separator=" ") -> str:
     return out
 
 
-def render_category(input_directory, output_dir, category):
-    full_in_dir = input_directory + "pages/" + category
-
-    if not os.path.exists(full_in_dir + "config"):
-        print(f"Missing config for category {category}")
-        sys.exit()
-
-    with open(full_in_dir + "config") as conf:
-        category_opts = config.parse_config(conf.read(), "category")
-        if category_opts == None:
-            sys.exit()
+def render_category(input_directory, output_dir, category: Category):
+    full_in_dir = input_directory + "pages/" + category.name
 
     subpages = []
     files = os.listdir(full_in_dir)
@@ -162,8 +171,8 @@ def render_category(input_directory, output_dir, category):
         if os.path.isfile(full_in_dir + f) and f != "index.md" and f.endswith(".md"):
             subpages.append(os.path.splitext(f)[0])
 
-    if not os.path.exists(output_dir + category):
-        os.mkdir(output_dir + category)
+    if not os.path.exists(output_dir + category.name):
+        os.mkdir(output_dir + category.name)
 
     # Sort and render subpages
     subpages_rendered = []
@@ -171,9 +180,9 @@ def render_category(input_directory, output_dir, category):
         render_page(input_directory, full_in_dir + p + ".md", p) for p in subpages
     )
 
-    if category_opts.get("needs-dates"):
+    if category.config.get("needs-dates"):
         for p in subpages_rendered:
-            if category_opts.get("needs-dates") and not "date" in p.metadata:
+            if category.config.get("needs-dates") and not "date" in p.metadata:
                 print(f"Post {p.file_path} is missing date metadata")
                 sys.exit()
         sorter = lambda c: c.metadata["date"]
@@ -184,21 +193,21 @@ def render_category(input_directory, output_dir, category):
     # Create page links
     links_text = "<ul>\n"
     for p in subpages_rendered:
-        if not os.path.exists(output_dir + category + p.file_path + "/"):
-            os.mkdir(output_dir + category + p.file_path + "/")
-        with open(output_dir + category + p.file_path + "/index.html", "w") as f:
+        if not os.path.exists(output_dir + category.name + p.file_path + "/"):
+            os.mkdir(output_dir + category.name + p.file_path + "/")
+        with open(output_dir + category.name + p.file_path + "/index.html", "w") as f:
             f.write(p.render)
 
-        if category_opts.get("needs-dates"):
-            links_text += f'<li><a href="/{category}{p.file_path}/">{p.metadata["date"]} - {p.metadata["title"]}</a></li>\n'
+        if category.config.get("needs-dates"):
+            links_text += f'<li><a href="/{category.name}{p.file_path}/">{p.metadata["date"]} - {p.metadata["title"]}</a></li>\n'
         else:
-            links_text += f'<li><a href="/{category}{p.file_path}/">{p.metadata["title"]}</a></li>\n'
+            links_text += f'<li><a href="/{category.name}{p.file_path}/">{p.metadata["title"]}</a></li>\n'
     links_text += "</ul>"
 
     # Render main category page
     page_content = render_page(input_directory, full_in_dir + "index.md", "/")
     page_content.render = page_content.render.replace("{{ links }}", links_text)
-    with open(output_dir + category + "index.html", "w") as f:
+    with open(output_dir + category.name + "index.html", "w") as f:
         f.write(page_content.render)
 
 
