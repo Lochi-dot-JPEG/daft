@@ -26,10 +26,16 @@ nav_rendered = ""
 site_config: config.Config
 
 
+class CategoryConfig:
+    def __init__(self, needs_dates: bool):
+        self.needs_dates = needs_dates
+
+
 class Page:
-    def __init__(self, render: str, metadata: dict[str, str]):
+    def __init__(self, file_path: str, render: str, metadata: dict[str, str]):
         self.render = render
         self.metadata = metadata
+        self.file_path = file_path
 
 
 def get_categories(input_dir: str) -> list[str]:
@@ -42,10 +48,10 @@ def get_categories(input_dir: str) -> list[str]:
     return categories
 
 
-def render_page(input_dir: str, file_path: str) -> Page | None:
+def render_page(input_dir: str, file_path: str, page_path: str) -> Page:
     if not os.path.exists(file_path):
         print("File " + file_path + " does not exist")
-        return None
+        sys.exit()
     try:
         process = subprocess.run(
             ["lowdown", file_path], check=True, capture_output=True
@@ -53,7 +59,7 @@ def render_page(input_dir: str, file_path: str) -> Page | None:
         page_content = process.stdout.decode()
     except subprocess.CalledProcessError, FileNotFoundError:
         print("Lowdown faced an error. Is it installed?")
-        return None
+        sys.exit()
 
     with open(file_path) as f:
         raw_content = f.read()
@@ -61,14 +67,14 @@ def render_page(input_dir: str, file_path: str) -> Page | None:
         print(len(metadata_split))
         if len(metadata_split) < 3:
             print("Missing metadata")
-            return None
+            sys.exit()
 
         data = yaml.safe_load(metadata_split[1])
 
         for t in REQUIRED_TAGS:
             if not t in data:
                 print("Metadata of " + file_path + " missing key: " + t)
-                return None
+                sys.exit()
         print(data)
 
     # Render into layout
@@ -88,7 +94,7 @@ def render_page(input_dir: str, file_path: str) -> Page | None:
     rendered = rendered.replace("{{ footer }}", site_config.get_value("footer-text"))
     rendered = rendered.replace("{{ site-name }}", site_config.get_value("site-name"))
 
-    return Page(rendered, data)
+    return Page(page_path, rendered, data)
 
 
 def main(args):
@@ -142,6 +148,8 @@ def render_nav(links: list[tuple[str, str]], separator=" ") -> str:
 def render_category(input_directory, output_dir, category):
     full_in_dir = input_directory + "pages/" + category
 
+    config = CategoryConfig(True)
+
     subpages = []
     files = os.listdir(full_in_dir)
     for f in files:
@@ -151,32 +159,38 @@ def render_category(input_directory, output_dir, category):
     if not os.path.exists(output_dir + category):
         os.mkdir(output_dir + category)
 
-    # Add links to subpages and render
-    links_text = "<ul>\n"
-    for p in subpages:
-        page_content = render_page(
-            input_directory,
-            full_in_dir + p + ".md",
-        )
-        if page_content == None:
-            print("Could not render page " + p)
-            sys.exit()
+    # Sort and render subpages
+    subpages_rendered = []
+    subpages_rendered.extend(
+        render_page(input_directory, full_in_dir + p + ".md", p) for p in subpages
+    )
 
-        if not os.path.exists(output_dir + category + p + "/"):
-            os.mkdir(output_dir + category + p + "/")
-        with open(output_dir + category + p + "/index.html", "w") as f:
-            f.write(page_content.render)
-        links_text += f'<li><a href="/{category}{p}/">{p}</a></li>\n'
+    if config.needs_dates:
+        for p in subpages_rendered:
+            if config.needs_dates and not "date" in p.metadata:
+                print(f"Post {p.file_path} is missing date metadata")
+                sys.exit()
+        sorter = lambda c: c.metadata["date"]
+    else:
+        sorter = lambda c: c.metadata["title"]
+    subpages_rendered.sort(key=sorter, reverse=True)
+
+    # Create page links
+    links_text = "<ul>\n"
+    for p in subpages_rendered:
+        if not os.path.exists(output_dir + category + p.file_path + "/"):
+            os.mkdir(output_dir + category + p.file_path + "/")
+        with open(output_dir + category + p.file_path + "/index.html", "w") as f:
+            f.write(p.render)
+
+        if config.needs_dates:
+            links_text += f'<li><a href="/{category}{p.file_path}/">{p.metadata["date"]} - {p.metadata["title"]}</a></li>\n'
+        else:
+            links_text += f'<li><a href="/{category}{p.file_path}/">{p.metadata["title"]}</a></li>\n'
     links_text += "</ul>"
 
-    # Render home page
-    page_content = render_page(
-        input_directory,
-        full_in_dir + "index.md",
-    )
-    if page_content == None:
-        print("Could not render page")
-        sys.exit()
+    # Render main category page
+    page_content = render_page(input_directory, full_in_dir + "index.md", "/")
     page_content.render = page_content.render.replace("{{ links }}", links_text)
     with open(output_dir + category + "index.html", "w") as f:
         f.write(page_content.render)
