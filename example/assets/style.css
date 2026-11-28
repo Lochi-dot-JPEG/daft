@@ -9,6 +9,12 @@ body {
   padding: 2rem;
   margin: auto;
 }
+
+img {
+  max-height: 30rem;
+  width: 100%;
+  text-align: center;
+}
 main,
 footer,
 nav {
