@@ -10,6 +10,8 @@ tags:
 
 Deep words
 
+![layered squares](/img/squares.svg)
+
 ## Next title
 
 Detailed words
