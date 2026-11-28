@@ -1,8 +1,6 @@
 ---
-title: "first blog"
+title: "First weblog"
 layout: post.html
 ---
 
-# First
-
-First blog article
+First article
