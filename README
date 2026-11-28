@@ -4,4 +4,8 @@ dependencies:
 	- lowmark
 	- python-yaml
 
+see also:
+https://beguine.net/src/kamote/index.html
+https://zine-ssg.io/
+
 licensed under gnu agpl 3.0
