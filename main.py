@@ -22,20 +22,14 @@ parser.add_argument(
 )
 
 REQUIRED_TAGS = ["title", "layout"]
-
-
 nav_rendered = ""
-
 site_config: config.Config
 
 
-def build():
-    pass
-
-
 class Page:
-    def __init__(self):
-        pass
+    def __init__(self, render: str, metadata: dict[str, str]):
+        self.render = render
+        self.metadata = metadata
 
 
 def get_categories(input_dir: str) -> list[str]:
@@ -48,7 +42,7 @@ def get_categories(input_dir: str) -> list[str]:
     return categories
 
 
-def render_page(input_dir: str, file_path: str) -> str | None:
+def render_page(input_dir: str, file_path: str) -> Page | None:
     if not os.path.exists(file_path):
         print("File " + file_path + " does not exist")
         return None
@@ -94,7 +88,7 @@ def render_page(input_dir: str, file_path: str) -> str | None:
     rendered = rendered.replace("{{ footer }}", site_config.get_value("footer-text"))
     rendered = rendered.replace("{{ site-name }}", site_config.get_value("site-name"))
 
-    return rendered
+    return Page(rendered, data)
 
 
 def main(args):
@@ -115,8 +109,8 @@ def main(args):
     # Render navigation
     nav_links: list[tuple[str, str]] = []
     nav_links.append((configuration.get_value("site-name"), "/"))
-    for c in categories:
-        nav_links.append((c, "/" + c + "/"))
+    nav_links.extend([(c, f"/{c}/") for c in categories])
+
     global nav_rendered
     nav_rendered = render_nav(nav_links)
 
@@ -127,7 +121,7 @@ def main(args):
     # Render pages
     render_category(input_dir, output_dir, "")
     for c in categories:
-        render_category(input_dir, output_dir, c + "/")
+        render_category(input_dir, output_dir, f"{c}/")
 
     # Copy static assets
     shutil.copytree(input_dir + "assets/", output_dir, dirs_exist_ok=True)
@@ -141,7 +135,7 @@ def render_nav(links: list[tuple[str, str]], separator=" ") -> str:
             first = False
         else:
             out += separator
-        out += "<a href=" + i[1] + ">" + i[0] + "</a>"
+        out += f"<a href={i[1]}>{i[0]}</a>"
     return out
 
 
@@ -158,13 +152,12 @@ def render_category(input_directory, output_dir, category):
         os.mkdir(output_dir + category)
 
     # Add links to subpages and render
-    links_text = ""
+    links_text = "<ul>\n"
     for p in subpages:
         page_content = render_page(
             input_directory,
             full_in_dir + p + ".md",
         )
-        print(full_in_dir + p + ".md")
         if page_content == None:
             print("Could not render page " + p)
             sys.exit()
@@ -172,10 +165,11 @@ def render_category(input_directory, output_dir, category):
         if not os.path.exists(output_dir + category + p + "/"):
             os.mkdir(output_dir + category + p + "/")
         with open(output_dir + category + p + "/index.html", "w") as f:
-            print("opens " + output_dir + category + p + ".html")
-            f.write(page_content)
-        links_text += '<a href="/' + category + p + '/">' + p + "</a>"
+            f.write(page_content.render)
+        links_text += f'<li><a href="/{category}{p}/">{p}</a></li>\n'
+    links_text += "</ul>"
 
+    # Render home page
     page_content = render_page(
         input_directory,
         full_in_dir + "index.md",
@@ -183,12 +177,9 @@ def render_category(input_directory, output_dir, category):
     if page_content == None:
         print("Could not render page")
         sys.exit()
-    page_content = page_content.replace("{{ links }}", links_text)
+    page_content.render = page_content.render.replace("{{ links }}", links_text)
     with open(output_dir + category + "index.html", "w") as f:
-        f.write(page_content)
-
-
-# Generate each category
+        f.write(page_content.render)
 
 
 args = parser.parse_args()
