@@ -68,7 +68,7 @@ BOOLEAN_KEYS = [
 ]
 
 
-def parse_config(file: str, type) -> Config | None:
+def parse_config(file: str, type: str) -> Config | None:
     config = Config(type)
     lines = file.splitlines()
     for line in lines:

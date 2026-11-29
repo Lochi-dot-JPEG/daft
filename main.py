@@ -25,6 +25,9 @@ REQUIRED_TAGS = ["title", "layout"]
 nav_rendered = ""
 site_config: config.Config
 
+output_dir = ""
+input_dir = ""
+
 
 class Page:
     def __init__(self, file_path: str, render: str, metadata: dict[str, str]):
@@ -107,6 +110,8 @@ def render_page(input_dir: str, file_path: str, page_path: str) -> Page:
 
 
 def main(args):
+    global output_dir
+    global input_dir
     output_dir = "out/" if args.out == None else args.out + "/"
     input_dir = args.project + "/"
     configuration = None
@@ -135,16 +140,13 @@ def main(args):
     if not os.path.exists(output_dir):
         os.mkdir(output_dir)
 
-    # Render pages
-    # render_category(input_dir, output_dir, "")
-
     # Render main category page
     page_content = render_page(input_dir, input_dir + "pages/index.md", "/")
     with open(output_dir + "index.html", "w") as f:
         f.write(page_content.render)
 
     for c in categories:
-        render_category(input_dir, output_dir, c)
+        render_category(c)
 
     # Copy static assets
     shutil.copytree(input_dir + "assets/", output_dir, dirs_exist_ok=True)
