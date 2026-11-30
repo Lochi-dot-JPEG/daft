@@ -12,23 +12,19 @@ class Config:
 
     def add(self, key: str, value: str):
         if key not in self.valid_keys:
-            print("Key " + key + " not a valid keys")
-            sys.exit()
+            config_complain("Key " + key + " not a valid keys")
         if key in self.values:
-            print(key + " listed twice.")
-            sys.exit()
+            config_complain(key + " listed twice.")
         if key in BOOLEAN_KEYS:
             match value:
                 case "true" | "false":
                     pass
                 case a:
-                    print(f"{key} must be true or false, found {a}")
-                    sys.exit()
+                    config_complain(f"{key} must be true or false, found {a}")
         else:
             match value:
                 case "true" | "false":
-                    print(f"{key} must not be true or false")
-                    sys.exit()
+                    config_complain(f"{key} must not be true or false")
 
         self.values[key] = value
 
@@ -55,7 +51,7 @@ MAIN_KEYS = [
     "footer-text",
     "author",
     "language",
-    "logo-path",  # TODO verify this exists
+    "logo-path",
     "feed-link",  # TODO remove this when each subpage may have its own feed
     "feed-subtitle",
 ]
@@ -93,3 +89,8 @@ def parse_config(file: str, type: str) -> Config | None:
         return None
 
     return config
+
+
+def config_complain(message: str):
+    print("config error: " + message)
+    sys.exit()
