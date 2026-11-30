@@ -135,6 +135,10 @@ def main(args):
     global site_config
     site_config = configuration
 
+    # Remove trailing slash from url
+    if site_config.get("url").endswith("/"):
+        site_config.change("url", site_config.get("url")[:-1])
+
     categories = get_categories(input_dir)
 
     # Render navigation
@@ -156,18 +160,14 @@ def main(args):
     with open(output_dir + "index.html", "w") as f:
         f.write(page_content.render)
 
-    feed_categories: list[str] = []
     for c in categories:
         render_category(c)
-
-        if c.config.get("show-in-feed"):
-            feed_categories.append(c.name)
 
     # Copy static assets
     shutil.copytree(input_dir + "assets/", output_dir, dirs_exist_ok=True)
 
     # Generate rss feeds
-    create_feed(feed_categories)
+    create_feed()
 
 
 def render_nav(links: list[tuple[str, str]], separator=" ") -> str:
@@ -238,7 +238,7 @@ def render_category(category: Category):
 
 
 # Only one feed may be created for the website
-def create_feed(categories: list[str]):
+def create_feed():
     fg = FeedGenerator()
     fg.id(site_config.get("url") + "/")
     fg.title(site_config.get("site-name"))
