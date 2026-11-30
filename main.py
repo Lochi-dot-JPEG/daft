@@ -50,45 +50,40 @@ def get_categories(input_dir: str) -> list[Category]:
     for p in pages_root:
         if os.path.isdir(pages_directory + p):
             if not os.path.exists(f"{pages_directory}{p}/config"):
-                print(f"Missing config for category {p}")
-                sys.exit()
+                complain(f"Missing config for category {p}")
 
             with open(f"{pages_directory}{p}/config") as conf:
                 category_opts = config.parse_config(conf.read(), "category")
                 if category_opts == None:
-                    print(f"Couldnt parse config {p}")
-                    sys.exit()
-            categories.append(Category(p + "/", category_opts))
+                    complain(f"Couldnt parse config {p}")
+                else:
+                    categories.append(Category(p + "/", category_opts))
 
     return categories
 
 
 def render_page(file_path: str, page_path: str) -> Page:
     if not os.path.exists(file_path):
-        print("File " + file_path + " does not exist")
-        sys.exit()
+        complain(file_path + " does not exist")
     try:
         process = subprocess.run(
             ["lowdown", file_path], check=True, capture_output=True
         )
         page_content = process.stdout.decode()
     except subprocess.CalledProcessError, FileNotFoundError:
-        print("Lowdown faced an error. Is it installed?")
-        sys.exit()
+        complain("Lowdown faced an error. Is it installed?")
 
     with open(file_path) as f:
         raw_content = f.read()
         metadata_split = raw_content.split("---\n")
         if len(metadata_split) < 3:
-            print("Missing metadata")
-            sys.exit()
+            complain("Missing metadata in " + file_path)
 
         data = yaml.safe_load(metadata_split[1])
 
         for t in REQUIRED_TAGS:
             if not t in data:
-                print("Metadata of " + file_path + " missing key: " + t)
-                sys.exit()
+                complain("Metadata of " + file_path + " missing key: " + t)
 
     # Render into layout
     layout = data["layout"]
@@ -126,8 +121,8 @@ def main(args):
         configuration = config.parse_config(c.read(), "main")
 
     if configuration == None:
-        print("Could not parse configuration. Exploding!")
-        sys.exit()
+        complain("Could not parse configuration. Exploding!")
+        return
     global site_config
     site_config = configuration
 
@@ -182,10 +177,9 @@ def render_category(category: Category):
     full_in_dir = input_dir + "pages/" + category.name
 
     if category.config.get("show-in-feed") and not category.config.get("needs-dates"):
-        print(
+        complain(
             f"Category {category.name} must have needs-dates true if show-in-feed is true"
         )
-        sys.exit()
     in_feed = category.config.get("show-in-feed")
 
     subpages = []
@@ -204,8 +198,7 @@ def render_category(category: Category):
     if category.config.get("needs-dates"):
         for p in subpages_rendered:
             if not "date" in p.metadata:
-                print(f"Post {p.file_path} is missing date metadata")
-                sys.exit()
+                complain(f"Post {p.file_path} is missing date metadata")
             if in_feed:
                 pass  # TODO add to post list
         sorter = lambda c: c.metadata["date"]
@@ -245,6 +238,9 @@ def create_feed(categories: list[str]):
         href=site_config.get("url") + "/" + site_config.get("feed-link"),
         rel="alternate",
     )
+    if not os.path.exists(f"{input_dir}assets/{site_config.get('logo-path')}"):
+        complain("Logo does not exist")
+
     fg.logo(site_config.get("url") + "/" + site_config.get("logo-path"))
     fg.subtitle(site_config.get("feed-subtitle"))
     fg.language(site_config.get("language"))
@@ -256,6 +252,11 @@ def create_feed(categories: list[str]):
 
     fg.link(href=site_config.get("url") + "/rss.xml", rel="self")
     fg.rss_file(output_dir + "rss.xml")
+
+
+def complain(message: str):
+    print(message)
+    sys.exit()
 
 
 args = parser.parse_args()
