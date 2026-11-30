@@ -7,14 +7,13 @@ import subprocess
 import sys
 
 # Third party
-import feedgen
+from feedgen.feed import FeedGenerator
 import yaml
 
 # Local
 import config
 
 parser = argparse.ArgumentParser(description="A static site generator")
-
 parser.add_argument("project")
 parser.add_argument(
     "-o",
@@ -27,6 +26,8 @@ site_config: config.Config
 
 output_dir = ""
 input_dir = ""
+
+feed_pages: list[str] = []
 
 
 class Page:
@@ -62,7 +63,7 @@ def get_categories(input_dir: str) -> list[Category]:
     return categories
 
 
-def render_page(input_dir: str, file_path: str, page_path: str) -> Page:
+def render_page(file_path: str, page_path: str) -> Page:
     if not os.path.exists(file_path):
         print("File " + file_path + " does not exist")
         sys.exit()
@@ -104,6 +105,12 @@ def render_page(input_dir: str, file_path: str, page_path: str) -> Page:
 
     rendered = rendered.replace("{{ nav }}", nav_rendered)
     rendered = rendered.replace("{{ footer }}", site_config.get("footer-text"))
+    rendered = rendered.replace(
+        "{{ rss }}", f"<a href={site_config.get('url')}/rss.xml>rss feed</a>"
+    )
+    rendered = rendered.replace(
+        "{{ atom }}", f"<a href={site_config.get('url')}/atom.xml>atom feed</a>"
+    )
     rendered = rendered.replace("{{ site-name }}", site_config.get("site-name"))
 
     return Page(page_path, rendered, data)
@@ -141,15 +148,22 @@ def main(args):
         os.mkdir(output_dir)
 
     # Render main category page
-    page_content = render_page(input_dir, input_dir + "pages/index.md", "/")
+    page_content = render_page(input_dir + "pages/index.md", "/")
     with open(output_dir + "index.html", "w") as f:
         f.write(page_content.render)
 
+    feed_categories: list[str] = []
     for c in categories:
         render_category(c)
 
+        if c.config.get("show-in-feed"):
+            feed_categories.append(c.name)
+
     # Copy static assets
     shutil.copytree(input_dir + "assets/", output_dir, dirs_exist_ok=True)
+
+    # Generate rss feeds
+    create_feed(feed_categories)
 
 
 def render_nav(links: list[tuple[str, str]], separator=" ") -> str:
@@ -164,9 +178,10 @@ def render_nav(links: list[tuple[str, str]], separator=" ") -> str:
     return out
 
 
-def render_category(input_directory, output_dir, category: Category):
-    full_in_dir = input_directory + "pages/" + category.name
+def render_category(category: Category):
+    full_in_dir = input_dir + "pages/" + category.name
 
+    in_feed = category.config.get("show-in-feed")
     subpages = []
     files = os.listdir(full_in_dir)
     for f in files:
@@ -178,16 +193,17 @@ def render_category(input_directory, output_dir, category: Category):
 
     # Sort and render subpages
     subpages_rendered = []
-    subpages_rendered.extend(
-        render_page(input_directory, full_in_dir + p + ".md", p) for p in subpages
-    )
+    subpages_rendered.extend(render_page(full_in_dir + p + ".md", p) for p in subpages)
 
     if category.config.get("needs-dates"):
         for p in subpages_rendered:
-            if category.config.get("needs-dates") and not "date" in p.metadata:
+            if not "date" in p.metadata:
                 print(f"Post {p.file_path} is missing date metadata")
                 sys.exit()
+            if in_feed:
+                pass  # TODO add to post list
         sorter = lambda c: c.metadata["date"]
+
     else:
         sorter = lambda c: c.metadata["title"]
     subpages_rendered.sort(key=sorter, reverse=True)
@@ -207,11 +223,36 @@ def render_category(input_directory, output_dir, category: Category):
     links_text += "</ul>"
 
     # Render main category page
-    page_content = render_page(input_directory, full_in_dir + "index.md", "/")
+    page_content = render_page(full_in_dir + "index.md", "/")
     page_content.render = page_content.render.replace("{{ links }}", links_text)
     with open(output_dir + category.name + "index.html", "w") as f:
         f.write(page_content.render)
 
 
+# Only one feed may be created for the website
+def create_feed(categories: list[str]):
+    fg = FeedGenerator()
+    fg.id(site_config.get("url") + "/")
+    fg.title(site_config.get("site-name"))
+    fg.author({"name": site_config.get("author")})
+    fg.link(
+        href=site_config.get("url") + "/" + site_config.get("feed-link"),
+        rel="alternate",
+    )
+    fg.logo(site_config.get("url") + "/" + site_config.get("logo-path"))
+    fg.subtitle(site_config.get("feed-subtitle"))
+    fg.language(site_config.get("language"))
+
+    # for c in categories:
+
+    fg.link(href=site_config.get("url") + "/atom.xml", rel="self")
+    fg.atom_file(output_dir + "atom.xml")
+
+    fg.link(href=site_config.get("url") + "/rss.xml", rel="self")
+    fg.rss_file(output_dir + "rss.xml")
+
+
 args = parser.parse_args()
+
+
 main(args)
