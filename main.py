@@ -181,7 +181,13 @@ def render_nav(links: list[tuple[str, str]], separator=" ") -> str:
 def render_category(category: Category):
     full_in_dir = input_dir + "pages/" + category.name
 
+    if category.config.get("show-in-feed") and not category.config.get("needs-dates"):
+        print(
+            f"Category {category.name} must have needs-dates true if show-in-feed is true"
+        )
+        sys.exit()
     in_feed = category.config.get("show-in-feed")
+
     subpages = []
     files = os.listdir(full_in_dir)
     for f in files:
