@@ -10,6 +10,11 @@ class Config:
             case "category":
                 self.valid_keys = CATEGORY_KEYS
 
+    def change(self, key: str, value: str):
+        if key not in self.values:
+            config_complain(key + " does not exist, can not be changed.")
+        self.values[key] = value
+
     def add(self, key: str, value: str):
         if key not in self.valid_keys:
             config_complain("Key " + key + " not a valid keys")
@@ -47,12 +52,12 @@ class Config:
 
 MAIN_KEYS = [
     "site-name",  # text representation of your site's name (not the url)
-    "url",  # should include https:// and no trailing slash TODO verify
+    "url",  # should include https://
     "footer-text",
     "author",
     "language",
     "logo-path",
-    "feed-link",  # TODO remove this when each subpage may have its own feed
+    "feed-link",  # leave blank to link to home page
     "feed-subtitle",
 ]
 
