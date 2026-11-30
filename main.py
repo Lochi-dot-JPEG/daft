@@ -1,17 +1,39 @@
 #!/bin/python3
 
 import argparse
+import datetime
 import os
 import shutil
 import subprocess
 import sys
 
 # Third party
-from feedgen.feed import FeedGenerator
+import pytz
 import yaml
+from feedgen.feed import FeedGenerator
 
 # Local
 import config
+
+
+class Page:
+    def __init__(self, file_path: str, render: str, metadata):
+        self.render = render
+        self.metadata = metadata
+        self.file_path = file_path
+
+
+class Category:
+    def __init__(self, name: str, config: config.Config):
+        self.name = name
+        self.config = config
+
+
+class FeedPage:
+    def __init__(self, page: Page, category: Category):
+        self.page = page
+        self.category = category
+
 
 parser = argparse.ArgumentParser(description="A static site generator")
 parser.add_argument("project")
@@ -27,20 +49,7 @@ site_config: config.Config
 output_dir = ""
 input_dir = ""
 
-feed_pages: list[str] = []
-
-
-class Page:
-    def __init__(self, file_path: str, render: str, metadata: dict[str, str]):
-        self.render = render
-        self.metadata = metadata
-        self.file_path = file_path
-
-
-class Category:
-    def __init__(self, name: str, config: config.Config):
-        self.name = name
-        self.config = config
+feed_pages: list[FeedPage] = []
 
 
 def get_categories(input_dir: str) -> list[Category]:
@@ -200,7 +209,7 @@ def render_category(category: Category):
             if not "date" in p.metadata:
                 complain(f"Post {p.file_path} is missing date metadata")
             if in_feed:
-                pass  # TODO add to post list
+                feed_pages.append(FeedPage(p, category))
         sorter = lambda c: c.metadata["date"]
 
     else:
@@ -245,13 +254,26 @@ def create_feed(categories: list[str]):
     fg.subtitle(site_config.get("feed-subtitle"))
     fg.language(site_config.get("language"))
 
-    # for c in categories:
+    sorter = lambda p: p.page.metadata["date"]
+    feed_pages.sort(key=sorter)
+    for p in feed_pages:
+        fe = fg.add_entry()
+        link = f"{site_config.get('url')}/{p.category.name}{p.page.file_path}"
+        fe.id(link)  # TODO verify this is ok
+        fe.title(p.page.metadata["title"])
+        fe.link(href=link)
+
+        time = datetime.time(0, 0, 0)  # hr/min/sec
+        published = datetime.datetime.combine(p.page.metadata["date"], time)
+        tz = pytz.timezone("utc")
+        zoned_published = tz.localize(published)
+        fe.published(zoned_published)
 
     fg.link(href=site_config.get("url") + "/atom.xml", rel="self")
     fg.atom_file(output_dir + "atom.xml")
 
-    fg.link(href=site_config.get("url") + "/rss.xml", rel="self")
-    fg.rss_file(output_dir + "rss.xml")
+    # fg.link(href=site_config.get("url") + "/rss.xml", rel="self")
+    # fg.rss_file(output_dir + "rss.xml")
 
 
 def complain(message: str):
