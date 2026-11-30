@@ -1,2 +1,8 @@
 site-name skypager
 footer-text made with love
+url https://en.wikipedia.org
+author me!!
+language en
+logo-path icon.png
+feed-link blog/
+feed-subtitle the greatest feed

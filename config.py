@@ -50,21 +50,29 @@ class Config:
 
 
 MAIN_KEYS = [
-    "site-name",
+    "site-name",  # text representation of your site's name (not the url)
+    "url",  # should include https:// and no trailing slash TODO verify
     "footer-text",
+    "author",
+    "language",
+    "logo-path",  # TODO verify this exists
+    "feed-link",  # TODO remove this when each subpage may have its own feed
+    "feed-subtitle",
 ]
 
 CATEGORY_KEYS = [
     "list-posts",
-    # "group-posts",  # unimplemented
+    # "group-posts",  # TODO unimplemented
     "needs-dates",
     "show-in-header",
+    "show-in-feed",
 ]
 
 BOOLEAN_KEYS = [
     "list-posts",
     "needs-dates",
     "show-in-header",
+    "show-in-feed",
 ]
 
 
