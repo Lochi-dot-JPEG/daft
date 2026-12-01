@@ -227,9 +227,13 @@ def render_category(category: Category):
 
 
 def _get_links_section(category: Category, subpages_rendered: list[Page]) -> str:
-    match category.config.get("group-posts"):
+    group_by = category.config.get("group-posts")
+    if group_by != "year" and group_by != "none":
+        complain("invalid group-posts")
+    match category.config.get("show-posts"):
         case "list":
             links_text = "<ul>\n"
+            last_year = None
             for p in subpages_rendered:
                 if not os.path.exists(output_dir + category.name + p.file_path + "/"):
                     os.mkdir(output_dir + category.name + p.file_path + "/")
@@ -239,11 +243,18 @@ def _get_links_section(category: Category, subpages_rendered: list[Page]) -> str
                     f.write(p.render)
 
                 if category.config.get("needs-dates"):
-                    links_text += f'<li><a href="/{category.name}{p.file_path}/">{p.metadata["date"]} - {p.metadata["title"]}</a></li>\n'
+                    if group_by == "year":
+                        if last_year == None or last_year != p.metadata["date"].year:
+                            last_year = p.metadata["date"].year
+                            links_text += f"<h2>{last_year}</h2>"
+                        links_text += f'<li><a href="/{category.name}{p.file_path}/">{p.metadata["date"]} - {p.metadata["title"]}</a></li>\n'
+                    else:
+                        links_text += f'<li><a href="/{category.name}{p.file_path}/">{p.metadata["date"]} - {p.metadata["title"]}</a></li>\n'
                 else:
                     links_text += f'<li><a href="/{category.name}{p.file_path}/">{p.metadata["title"]}</a></li>\n'
             links_text += "</ul>"
         case "display":
+            last_year = None
             links_text = ""
             for p in subpages_rendered:
                 if not os.path.exists(output_dir + category.name + p.file_path + "/"):
@@ -254,13 +265,23 @@ def _get_links_section(category: Category, subpages_rendered: list[Page]) -> str
                     f.write(p.render)
 
                     if category.config.get("needs-dates"):
-                        links_text += f"<h2>{p.metadata['date']} - {p.metadata['title']}</h2>\n{p.raw_page_content}\n\n"
+                        if group_by == "year":
+                            if (
+                                last_year == None
+                                or last_year != p.metadata["date"].year
+                            ):
+                                last_year = p.metadata["date"].year
+                                links_text += f"<h2>{last_year}</h2>"
+
+                            links_text += f"<h3>{p.metadata['date']} - {p.metadata['title']}</h3>\n{p.raw_page_content}\n\n"
+                        else:
+                            links_text += f"<h2>{p.metadata['date']} - {p.metadata['title']}</h2>\n{p.raw_page_content}\n\n"
                     else:
                         links_text += (
                             f"<h2>{p.metadata['title']}</h2>\n{p.raw_page_content}\n\n"
                         )
         case _:
-            complain("group-posts must be either display or list")
+            complain("show-posts must be either display or list")
 
     return links_text
 
