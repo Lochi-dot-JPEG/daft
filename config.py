@@ -63,7 +63,7 @@ MAIN_KEYS = [
 
 CATEGORY_KEYS = [
     "list-posts",
-    # "group-posts",  # TODO unimplemented
+    "group-posts",  # list/display
     "needs-dates",
     "show-in-header",
     "show-in-feed",
