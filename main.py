@@ -17,8 +17,9 @@ import config
 
 
 class Page:
-    def __init__(self, file_path: str, render: str, metadata):
+    def __init__(self, file_path: str, render: str, metadata, raw_page_content: str):
         self.render = render
+        self.raw_page_content = raw_page_content
         self.metadata = metadata
         self.file_path = file_path
 
@@ -117,7 +118,7 @@ def render_page(file_path: str, page_path: str) -> Page:
     )
     rendered = rendered.replace("{{ site-name }}", site_config.get("site-name"))
 
-    return Page(page_path, rendered, data)
+    return Page(page_path, rendered, data, page_content)
 
 
 def main(args):
@@ -216,25 +217,52 @@ def render_category(category: Category):
         sorter = lambda c: c.metadata["title"]
     subpages_rendered.sort(key=sorter, reverse=True)
 
-    # Create page links
-    links_text = "<ul>\n"
-    for p in subpages_rendered:
-        if not os.path.exists(output_dir + category.name + p.file_path + "/"):
-            os.mkdir(output_dir + category.name + p.file_path + "/")
-        with open(output_dir + category.name + p.file_path + "/index.html", "w") as f:
-            f.write(p.render)
-
-        if category.config.get("needs-dates"):
-            links_text += f'<li><a href="/{category.name}{p.file_path}/">{p.metadata["date"]} - {p.metadata["title"]}</a></li>\n'
-        else:
-            links_text += f'<li><a href="/{category.name}{p.file_path}/">{p.metadata["title"]}</a></li>\n'
-    links_text += "</ul>"
+    links_text = _get_links_section(category, subpages_rendered)
 
     # Render main category page
     page_content = render_page(full_in_dir + "index.md", "/")
     page_content.render = page_content.render.replace("{{ links }}", links_text)
     with open(output_dir + category.name + "index.html", "w") as f:
         f.write(page_content.render)
+
+
+def _get_links_section(category: Category, subpages_rendered: list[Page]) -> str:
+    match category.config.get("group-posts"):
+        case "list":
+            links_text = "<ul>\n"
+            for p in subpages_rendered:
+                if not os.path.exists(output_dir + category.name + p.file_path + "/"):
+                    os.mkdir(output_dir + category.name + p.file_path + "/")
+                with open(
+                    output_dir + category.name + p.file_path + "/index.html", "w"
+                ) as f:
+                    f.write(p.render)
+
+                if category.config.get("needs-dates"):
+                    links_text += f'<li><a href="/{category.name}{p.file_path}/">{p.metadata["date"]} - {p.metadata["title"]}</a></li>\n'
+                else:
+                    links_text += f'<li><a href="/{category.name}{p.file_path}/">{p.metadata["title"]}</a></li>\n'
+            links_text += "</ul>"
+        case "display":
+            links_text = ""
+            for p in subpages_rendered:
+                if not os.path.exists(output_dir + category.name + p.file_path + "/"):
+                    os.mkdir(output_dir + category.name + p.file_path + "/")
+                with open(
+                    output_dir + category.name + p.file_path + "/index.html", "w"
+                ) as f:
+                    f.write(p.render)
+
+                    if category.config.get("needs-dates"):
+                        links_text += f"<h2>{p.metadata['date']} - {p.metadata['title']}</h2>\n{p.raw_page_content}\n\n"
+                    else:
+                        links_text += (
+                            f"<h2>{p.metadata['title']}</h2>\n{p.raw_page_content}\n\n"
+                        )
+        case _:
+            complain("group-posts must be either display or list")
+
+    return links_text
 
 
 # Only one feed may be created for the website
