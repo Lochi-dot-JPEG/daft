@@ -73,28 +73,33 @@ def get_categories(input_dir: str) -> list[Category]:
 
 
 def render_page(file_path: str, page_path: str) -> Page:
-    if not os.path.exists(file_path):
-        complain(file_path + " does not exist")
-    try:
-        process = subprocess.run(
-            ["lowdown", file_path], check=True, capture_output=True
-        )
-        page_content = process.stdout.decode()
-    except subprocess.CalledProcessError, FileNotFoundError:
-        complain("Lowdown faced an error. Is it installed?")
 
     with open(file_path) as f:
         raw_content = f.read()
-        metadata_split = raw_content.split("---\n")
+        metadata_split = raw_content.split("---\n", 2)
         if len(metadata_split) < 3:
             complain("Missing metadata in " + file_path)
 
         data = yaml.safe_load(metadata_split[1])
+        page_content = metadata_split[2]
 
         for t in REQUIRED_TAGS:
             if not t in data:
                 complain("Metadata of " + file_path + " missing key: " + t)
 
+    if not os.path.exists(file_path):
+        complain(file_path + " does not exist")
+    try:
+        process = subprocess.run(
+            ["lowdown"],
+            check=True,
+            capture_output=True,
+            input=page_content,
+            encoding="utf8",
+        )
+        page_content = process.stdout
+    except subprocess.CalledProcessError, FileNotFoundError:
+        complain("Lowdown faced an error. Is it installed?")
 
     # Render into layout
     if "layout" in data:
@@ -151,7 +156,7 @@ def main(args):
     nav_links: list[tuple[str, str]] = []
     nav_links.append((configuration.get("site-name"), "/"))
     nav_links.extend(
-        [(c.name, f"/{c.name}/") for c in categories if c.config.get("show-in-header")]
+        [(c.name, f"/{c.name}") for c in categories if c.config.get("show-in-header")]
     )
 
     global nav_rendered
@@ -286,7 +291,9 @@ def _get_links_section(category: Category, subpages_rendered: list[Page]) -> str
                             f"<h2>{p.metadata['title']}</h2>\n{p.raw_page_content}\n\n"
                         )
         case _:
-            complain("show-posts must be either display or list")
+            complain(
+                f"show-posts must be either display or list, found {category.config.get('show-posts')} in {category.name}"
+            )
 
     return links_text
 
@@ -312,7 +319,7 @@ def create_feed():
     feed_pages.sort(key=sorter)
     for p in feed_pages:
         fe = fg.add_entry()
-        link = f"{site_config.get('url')}/{p.category.name}{p.page.file_path}"
+        link = f"{site_config.get('url')}/{p.category.name}{p.page.file_path}/"
         fe.id(link)  # TODO verify this is ok
         fe.title(p.page.metadata["title"])
         fe.link(href=link)
