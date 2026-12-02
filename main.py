@@ -43,7 +43,7 @@ parser.add_argument(
     "--out",
 )
 
-REQUIRED_TAGS = ["title", "layout"]
+REQUIRED_TAGS = ["title"]
 nav_rendered = ""
 site_config: config.Config
 
@@ -95,8 +95,13 @@ def render_page(file_path: str, page_path: str) -> Page:
             if not t in data:
                 complain("Metadata of " + file_path + " missing key: " + t)
 
+
     # Render into layout
-    layout = data["layout"]
+    if "layout" in data:
+        layout = data["layout"]
+    else:
+        layout = site_config.get("default-layout")
+
     with open(input_dir + "layouts/" + layout) as t:
         rendered = t.read()
 
