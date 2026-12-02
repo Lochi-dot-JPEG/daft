@@ -6,3 +6,4 @@ language en
 logo-path icon.png
 feed-link blog/
 feed-subtitle the greatest feed
+default-layout post.html

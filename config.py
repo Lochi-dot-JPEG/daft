@@ -59,6 +59,7 @@ MAIN_KEYS = [
     "logo-path",
     "feed-link",  # leave blank to link to home page
     "feed-subtitle",
+    "default-layout",
 ]
 
 CATEGORY_KEYS = [
@@ -69,6 +70,7 @@ CATEGORY_KEYS = [
     "show-in-header",
     "show-in-feed",
 ]
+
 
 BOOLEAN_KEYS = [
     "list-posts",
