@@ -1,0 +1,13 @@
+[project]
+name = "daft-ssg"
+version = "2026.0.6"
+readme = { file = "README", content-type = "text/plain" }
+dependencies = [
+  "pytz",
+  "pyyaml",
+  "feedgen",
+]
+
+[project.scripts]
+daft = "daft.main:main"
+

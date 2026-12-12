@@ -13,7 +13,7 @@ import yaml
 from feedgen.feed import FeedGenerator
 
 # Local
-import config
+from daft import config
 
 
 class Page:
@@ -131,7 +131,8 @@ def render_page(file_path: str, page_path: str) -> Page:
     return Page(page_path, rendered, data, page_content)
 
 
-def main(args):
+def main():
+    args = parser.parse_args()
     global output_dir
     global input_dir
     output_dir = "out/" if args.out == None else args.out + "/"
@@ -340,9 +341,3 @@ def create_feed():
 def complain(message: str):
     print(message)
     sys.exit()
-
-
-args = parser.parse_args()
-
-
-main(args)
