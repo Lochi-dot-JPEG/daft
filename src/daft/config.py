@@ -53,7 +53,6 @@ class Config:
 MAIN_KEYS = [
     "site-name",  # text representation of your site's name (not the url)
     "url",  # should include https://
-    "footer-text",
     "author",
     "language",
     "logo-path",
