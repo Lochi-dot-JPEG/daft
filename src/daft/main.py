@@ -91,7 +91,7 @@ def render_page(file_path: str, page_path: str) -> Page:
         complain(file_path + " does not exist")
     try:
         process = subprocess.run(
-            ["lowdown"],
+            ["lowdown", "--html-no-skiphtml", "--html-no-escapehtml"],
             check=True,
             capture_output=True,
             input=page_content,
@@ -127,6 +127,29 @@ def render_page(file_path: str, page_path: str) -> Page:
         "{{ atom }}", f"<a href={site_config.get('url')}/atom.xml>atom feed</a>"
     )
     rendered = rendered.replace("{{ site-name }}", site_config.get("site-name"))
+    rendered = rendered.replace("<p></p>", "")
+
+    rendered = rendered.replace("{{ links }}", "{-{ linksplaceholder }-}")
+
+    while rendered.find("{{") != -1:
+        start_braces = rendered.find("{{")
+        end_braces = rendered.find("}}")
+        section = rendered[start_braces : end_braces + 2]
+        tag = section[3:-3].strip()
+        file_path = input_dir + "layouts/" + tag
+        if tag == "links":
+            break
+        if not os.path.exists(file_path):
+            complain("Tag does not exist in layouts/ or built in " + section)
+
+        with open(file_path) as t:
+            layout = t.read()
+
+        rendered = rendered.replace("<p>" + section + "\n</p>", layout)
+        rendered = rendered.replace("<p>" + section + "</p>", layout)
+        rendered = rendered.replace(section, layout)
+
+    rendered = rendered.replace("{-{ linksplaceholder }-}", "{{ links }}")
 
     return Page(page_path, rendered, data, page_content)
 
