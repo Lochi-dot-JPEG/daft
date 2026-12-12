@@ -119,7 +119,6 @@ def render_page(file_path: str, page_path: str) -> Page:
     rendered = rendered.replace("{{ title }}", title)
 
     rendered = rendered.replace("{{ nav }}", nav_rendered)
-    rendered = rendered.replace("{{ footer }}", site_config.get("footer-text"))
     rendered = rendered.replace(
         "{{ rss }}", f"<a href={site_config.get('url')}/rss.xml>rss feed</a>"
     )
