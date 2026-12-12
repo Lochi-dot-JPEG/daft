@@ -15,3 +15,5 @@ Deep words
 ## Next title
 
 Detailed words
+
+{{ templated }}
