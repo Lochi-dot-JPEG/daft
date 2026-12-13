@@ -10,6 +10,7 @@ import sys
 # Third party
 import pytz
 import yaml
+from bs4 import BeautifulSoup as bs
 from feedgen.feed import FeedGenerator
 
 # Local
@@ -44,6 +45,18 @@ parser.add_argument(
 )
 
 REQUIRED_TAGS = ["title"]
+
+RESERVED_TAGS = [
+    "links",
+    "content",
+    "title",
+    "nav",
+    "rss",
+    "atom",
+    "site-name",
+    "links",
+]
+
 nav_rendered = ""
 site_config: config.Config
 
@@ -122,13 +135,8 @@ def render_page(file_path: str, page_path: str) -> Page:
     rendered = rendered.replace(
         "{{ rss }}", f"<a href={site_config.get('url')}/rss.xml>rss feed</a>"
     )
-    rendered = rendered.replace(
-        "{{ atom }}", f"<a href={site_config.get('url')}/atom.xml>atom feed</a>"
-    )
     rendered = rendered.replace("{{ site-name }}", site_config.get("site-name"))
     rendered = rendered.replace("<p></p>", "")
-
-    rendered = rendered.replace("{{ links }}", "{-{ linksplaceholder }-}")
 
     while rendered.find("{{") != -1:
         start_braces = rendered.find("{{")
@@ -136,8 +144,9 @@ def render_page(file_path: str, page_path: str) -> Page:
         section = rendered[start_braces : end_braces + 2]
         tag = section[3:-3].strip()
         file_path = input_dir + "layouts/" + tag
-        if tag == "links":
-            break
+        if tag in RESERVED_TAGS:
+            rendered = rendered.replace("{{ " + tag + " }}", "{-{ " + tag + " }-}")
+            continue
         if not os.path.exists(file_path):
             complain("Tag does not exist in layouts/ or built in " + section)
 
@@ -148,7 +157,10 @@ def render_page(file_path: str, page_path: str) -> Page:
         rendered = rendered.replace("<p>" + section + "</p>", layout)
         rendered = rendered.replace(section, layout)
 
-    rendered = rendered.replace("{-{ linksplaceholder }-}", "{{ links }}")
+    for t in RESERVED_TAGS:
+        rendered = rendered.replace(f"{{-{{ {t} }}-}}", f"{{{{ {t} }}}}")
+
+    rendered = rendered.replace("{{ atom }}", f"{site_config.get('url')}/atom.xml")
 
     return Page(page_path, rendered, data, page_content)
 
@@ -192,7 +204,8 @@ def main():
     # Render main category page
     page_content = render_page(input_dir + "pages/index.md", "/")
     with open(output_dir + "index.html", "w") as f:
-        f.write(page_content.render)
+        render = pretty_format(page_content.render)
+        f.write(render)
 
     for c in categories:
         render_category(c)
@@ -212,7 +225,7 @@ def render_nav(links: list[tuple[str, str]], separator=" ") -> str:
             first = False
         else:
             out += separator
-        out += f"<a href={i[1]}>{i[0]}</a>"
+        out += f'<a href="{i[1]}">{i[0]}</a>'
     return out
 
 
@@ -256,7 +269,14 @@ def render_category(category: Category):
     page_content = render_page(full_in_dir + "index.md", "/")
     page_content.render = page_content.render.replace("{{ links }}", links_text)
     with open(output_dir + category.name + "index.html", "w") as f:
-        f.write(page_content.render)
+        render = pretty_format(page_content.render)
+        f.write(render)
+
+
+def pretty_format(text: str) -> str:
+    soup = bs(text)
+    prettyHTML = soup.prettify()
+    return prettyHTML
 
 
 def _get_links_section(category: Category, subpages_rendered: list[Page]) -> str:
@@ -273,7 +293,8 @@ def _get_links_section(category: Category, subpages_rendered: list[Page]) -> str
                 with open(
                     output_dir + category.name + p.file_path + "/index.html", "w"
                 ) as f:
-                    f.write(p.render)
+                    render = pretty_format(p.render)
+                    f.write(render)
 
                 if category.config.get("needs-dates"):
                     if group_by == "year":
@@ -295,7 +316,8 @@ def _get_links_section(category: Category, subpages_rendered: list[Page]) -> str
                 with open(
                     output_dir + category.name + p.file_path + "/index.html", "w"
                 ) as f:
-                    f.write(p.render)
+                    render = pretty_format(p.render)
+                    f.write(render)
 
                     if category.config.get("needs-dates"):
                         if group_by == "year":
