@@ -6,6 +6,7 @@ dependencies = [
   "pytz",
   "pyyaml",
   "feedgen",
+  "bs4",
 ]
 
 [project.scripts]
