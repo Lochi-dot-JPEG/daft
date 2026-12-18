@@ -70,6 +70,7 @@ def get_categories(input_dir: str) -> list[Category]:
     categories = []
     pages_directory = input_dir + "pages/"
     pages_root = os.listdir(pages_directory)
+    pages_root.sort()
     for p in pages_root:
         if os.path.isdir(pages_directory + p):
             if not os.path.exists(f"{pages_directory}{p}/config"):
