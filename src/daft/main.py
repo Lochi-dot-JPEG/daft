@@ -275,7 +275,7 @@ def render_category(category: Category):
 
 
 def pretty_format(text: str) -> str:
-    soup = bs(text)
+    soup = bs(text, features="lxml")
     prettyHTML = soup.prettify()
     return prettyHTML
 
