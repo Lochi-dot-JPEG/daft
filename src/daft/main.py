@@ -156,6 +156,12 @@ def render_section(rendered: str, recursions: int, data, debug_tag: str):
     rendered = rendered.replace("{{ site-name }}", site_config.get("site-name"))
     rendered = rendered.replace("<p></p>", "")
 
+    # Add subdomain to local links
+    rendered = rendered.replace('src="/', f'src="{site_config.get("subdomain")}/')
+    rendered = rendered.replace('href="/', f'href="{site_config.get("subdomain")}/')
+    rendered = rendered.replace("src='/", f"src='{site_config.get('subdomain')}/")
+    rendered = rendered.replace("href='/", f"href='{site_config.get('subdomain')}/")
+
     while rendered.find("{{") != -1:
         start_braces = rendered.find("{{")
         end_braces = rendered.find("}}")
@@ -221,16 +227,10 @@ def main():
 
     # Render navigation
     nav_links: list[tuple[str, str]] = []
-    nav_links.append(
-        (configuration.get("site-name"), configuration.get("subdomain") + "/")
-    )
+    nav_links.append((configuration.get("site-name"), "/"))
 
     nav_links.extend(
-        [
-            (c.name, f"{configuration.get('subdomain')}/{c.name}")
-            for c in categories
-            if c.config.get("show-in-header")
-        ]
+        [(c.name, f"/{c.name}") for c in categories if c.config.get("show-in-header")]
     )
 
     global nav_rendered
