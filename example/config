@@ -1,6 +1,6 @@
 site-name skypager
 subdomain /
-url https://en.wikipedia.org
+url http://localhost:1997/
 author me!!
 language en
 logo-path icon.png

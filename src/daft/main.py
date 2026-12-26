@@ -132,15 +132,17 @@ def render_page(file_path: str, page_path: str) -> Page:
     rendered = rendered.replace("{{ content }}", page_content)
 
     # Replace directives
-    rendered = render_section(rendered, 0, data)
+    rendered = render_section(rendered, 0, data, "main")
 
     return Page(page_path, rendered, data, page_content)
 
 
 # Required for recursive tag rendering of custom tags
-def render_section(rendered: str, recursions: int, data):
+def render_section(rendered: str, recursions: int, data, debug_tag: str):
     if recursions > MAX_RECURSIONS:
-        complain(f"Too many recursions!! Current section content:\n{rendered}")
+        complain(
+            f"Too many recursions on section {debug_tag}! Current section content:\n{rendered}"
+        )
 
     # Replace directives
     title = data["title"]
@@ -148,7 +150,8 @@ def render_section(rendered: str, recursions: int, data):
 
     rendered = rendered.replace("{{ nav }}", nav_rendered)
     rendered = rendered.replace(
-        "{{ rss }}", f"<a href={site_config.get('url')}/rss.xml>rss feed</a>"
+        "{{ rss }}",
+        f"<a href={site_config.get('url')}{site_config.get('subdomain')}/rss.xml>rss feed</a>",
     )
     rendered = rendered.replace("{{ site-name }}", site_config.get("site-name"))
     rendered = rendered.replace("<p></p>", "")
@@ -166,7 +169,7 @@ def render_section(rendered: str, recursions: int, data):
             complain("Tag does not exist in layouts/ or built in " + section)
 
         with open(file_path) as t:
-            layout = render_section(t.read(), recursions, data)
+            layout = render_section(t.read(), recursions + 1, data, section)
 
         rendered = rendered.replace("<p>" + section + "\n</p>", layout)
         rendered = rendered.replace("<p>" + section + "</p>", layout)
@@ -175,7 +178,9 @@ def render_section(rendered: str, recursions: int, data):
     for t in RESERVED_TAGS:
         rendered = rendered.replace(f"{{-{{ {t} }}-}}", f"{{{{ {t} }}}}")
 
-    rendered = rendered.replace("{{ atom }}", f"{site_config.get('url')}/atom.xml")
+    rendered = rendered.replace(
+        "{{ atom }}", f"{site_config.get('url')}{site_config.get('subdomain')}/atom.xml"
+    )
 
     return rendered
 
@@ -200,13 +205,32 @@ def main():
     if site_config.get("url").endswith("/"):
         site_config.change("url", site_config.get("url")[:-1])
 
+    # Remove trailing slash from subdomain
+    if site_config.get("subdomain").endswith("/"):
+        site_config.change("subdomain", site_config.get("subdomain")[:-1])
+
+    # Add leading slash to subdomain
+    if not site_config.get("subdomain").startswith("/"):
+        site_config.change("subdomain", "/" + site_config.get("subdomain"))
+
+    # Set subdomain to nothing if "/"
+    if site_config.get("subdomain") == "/":
+        site_config.change("subdomain", "")
+
     categories = get_categories(input_dir)
 
     # Render navigation
     nav_links: list[tuple[str, str]] = []
-    nav_links.append((configuration.get("site-name"), "/"))
+    nav_links.append(
+        (configuration.get("site-name"), configuration.get("subdomain") + "/")
+    )
+
     nav_links.extend(
-        [(c.name, f"/{c.name}") for c in categories if c.config.get("show-in-header")]
+        [
+            (c.name, f"{configuration.get('subdomain')}/{c.name}")
+            for c in categories
+            if c.config.get("show-in-header")
+        ]
     )
 
     global nav_rendered
@@ -316,11 +340,11 @@ def _get_links_section(category: Category, subpages_rendered: list[Page]) -> str
                         if last_year == None or last_year != p.metadata["date"].year:
                             last_year = p.metadata["date"].year
                             links_text += f"<h2>{last_year}</h2>"
-                        links_text += f'<li><a href="/{category.name}{p.file_path}/">{p.metadata["date"]} - {p.metadata["title"]}</a></li>\n'
+                        links_text += f'<li><a href="{site_config.get("subdomain")}/{category.name}{p.file_path}/">{p.metadata["date"]} - {p.metadata["title"]}</a></li>\n'
                     else:
-                        links_text += f'<li><a href="/{category.name}{p.file_path}/">{p.metadata["date"]} - {p.metadata["title"]}</a></li>\n'
+                        links_text += f'<li><a href="{site_config.get("subdomain")}/{category.name}{p.file_path}/">{p.metadata["date"]} - {p.metadata["title"]}</a></li>\n'
                 else:
-                    links_text += f'<li><a href="/{category.name}{p.file_path}/">{p.metadata["title"]}</a></li>\n'
+                    links_text += f'<li><a href="{site_config.get("subdomain")}/{category.name}{p.file_path}/">{p.metadata["title"]}</a></li>\n'
             links_text += "</ul>"
         case "display":
             last_year = None
@@ -365,7 +389,10 @@ def create_feed():
     fg.title(site_config.get("site-name"))
     fg.author({"name": site_config.get("author")})
     fg.link(
-        href=site_config.get("url") + "/" + site_config.get("feed-link"),
+        href=site_config.get("url")
+        + site_config.get("subdomain")
+        + "/"
+        + site_config.get("feed-link"),
         rel="alternate",
     )
     if not os.path.exists(f"{input_dir}assets/{site_config.get('logo-path')}"):
@@ -390,7 +417,10 @@ def create_feed():
         zoned_published = tz.localize(published)
         fe.published(zoned_published)
 
-    fg.link(href=site_config.get("url") + "/atom.xml", rel="self")
+    fg.link(
+        href=site_config.get("url") + site_config.get("subdomain") + "/atom.xml",
+        rel="self",
+    )
     fg.atom_file(output_dir + "atom.xml")
 
     # fg.link(href=site_config.get("url") + "/rss.xml", rel="self")
