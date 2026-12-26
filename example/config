@@ -1,4 +1,5 @@
 site-name skypager
+subdomain /
 url https://en.wikipedia.org
 author me!!
 language en

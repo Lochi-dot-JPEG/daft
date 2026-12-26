@@ -9,9 +9,13 @@ body {
   margin: auto;
 }
 
+a {
+  text-decoration: none;
+}
+
 img {
   max-height: 30rem;
-  width: 100%;
+  max-width: 100%;
   text-align: center;
 }
 main,

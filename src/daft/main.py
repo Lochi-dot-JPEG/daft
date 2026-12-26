@@ -54,8 +54,11 @@ RESERVED_TAGS = [
     "rss",
     "atom",
     "site-name",
+    "subdomain",
     "links",
 ]
+
+MAX_RECURSIONS = 256
 
 nav_rendered = ""
 site_config: config.Config
@@ -129,6 +132,17 @@ def render_page(file_path: str, page_path: str) -> Page:
     rendered = rendered.replace("{{ content }}", page_content)
 
     # Replace directives
+    rendered = render_section(rendered, 0, data)
+
+    return Page(page_path, rendered, data, page_content)
+
+
+# Required for recursive tag rendering of custom tags
+def render_section(rendered: str, recursions: int, data):
+    if recursions > MAX_RECURSIONS:
+        complain(f"Too many recursions!! Current section content:\n{rendered}")
+
+    # Replace directives
     title = data["title"]
     rendered = rendered.replace("{{ title }}", title)
 
@@ -152,7 +166,7 @@ def render_page(file_path: str, page_path: str) -> Page:
             complain("Tag does not exist in layouts/ or built in " + section)
 
         with open(file_path) as t:
-            layout = t.read()
+            layout = render_section(t.read(), recursions, data)
 
         rendered = rendered.replace("<p>" + section + "\n</p>", layout)
         rendered = rendered.replace("<p>" + section + "</p>", layout)
@@ -163,7 +177,7 @@ def render_page(file_path: str, page_path: str) -> Page:
 
     rendered = rendered.replace("{{ atom }}", f"{site_config.get('url')}/atom.xml")
 
-    return Page(page_path, rendered, data, page_content)
+    return rendered
 
 
 def main():
