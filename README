@@ -1,27 +1,130 @@
-daft ssg
+========
+DAFT SSG
+========
 
-daft is a static site generator made in python
+daft is a static site generator made in python. It uses lowdown for
+rendering markdown to html. It has a templating system, navigation bar
+generation, categories with page listing, and rss feed generation.
 
-dependencies:
-	- python-feedgen
-	- lowdown
-	- python-yaml
-	- python-pytz
+After trying some ssgs, I wanted to make my own minimal one for my own
+projects that does not depend on npm or use an obscure DSL.
 
-install dependencies (arch-based):
-pacman -S --needed python-feedgen lowdown python-yaml python-pytz
+EXAMPLES/DEMO SITES
 
-limitations:
-	- rss feed puts all publish times at 00:00 utc time
+  https://lochek.codeberg.page/docs/
+  https://lochi-dot-jpeg.github.io/docs/ (mirror)
 
-see also:
-https://beguine.net/src/kamote/index.html
-https://zine-ssg.io/
+DEPENDENCIES
 
-Copyright 2026 lochi
+  - python
+  - pipx
+  - lowdown
+  - python-feedgen
+  - python-pytz
+  - python-yaml
 
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+  To install dependencies (arch-based) 
 
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+  $ pacman -S --needed python-feedgen lowdown python-yaml python-pytz
 
-THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+INSTALLATION
+
+  Clone the repository and in the root of the repository, run:
+
+  $ pipx install /.
+
+USAGE
+
+  usage: daft [-h] [-o OUT] directory
+
+  options:
+    -h, --help     show this help message and exit
+    -o, --out OUT  specify output directory
+
+  If you want to test the example project, after installation, you can run
+
+  $ daft example -o out
+  $ cd out
+  $ python -m http.server 1997
+
+  Then type http://localhost:1997/ into your web browser.
+
+CREATING SITES
+
+  Layouts and templates are stored in the layouts/ directory. Any file here
+  can be used as a template for creating pages, with the markdown content
+  inserted at the {{ content }} tag in the case of being used as page
+  layouts. 
+
+  Any template file may also be inserted within the content of content
+  files. In the example project this includes the layouts/footer file, which
+  is inserted into post.html, page.html and home.html as {{ footer }}.
+
+  Text content is stored in markdown files with yaml frontmatter. The
+  frontmatter of pages should include the tags: title, layout and optionally
+  a date if the associated category requires it.
+
+  For example:
+
+  ---
+  title: "Second post"
+  layout: post.html
+  date: 2001-09-18
+  ---
+
+  Categories are represented by directories under pages/. Each category must
+  have an index.md file for the home page, and any more markdown files in
+  the directory are interpretted as subpages. The "config" file in each
+  category defines how it behaves. config files are represented in a plain
+  text format and require the following keys.
+
+   list-posts       [true/false]          Whether subpages are listed on home page of the category
+   show-posts       [list/display]        How listed subpages should be shown. Display inserts the content into the home page whereas list links to the pages.
+   group-posts      [year/none]           How to group subpages
+   needs-dates      [true/false]          Do subpages need dates
+   show-in-header   [true/false]          Show category in the top navigation
+   show-in-feed     [true/false]          Show in the rss/atom feed
+
+  The root of the site also has a config file that defines other behaviour.
+
+   site-name        Text representation of your site's name (not the url)
+   subdomain        The subdomain after the url
+   url              In the format https://example.com
+   author           Used in rss feed
+   language         Used in rss feed. The value should be an IETF language tag.
+   logo-path        Used in rss feed
+   feed-link        leave blank to link to home page
+   feed-subtitle    Description for rss feed
+   default-layout   Layout used for pages that do not specify one
+
+LIMITATIONS 
+
+  RSS feed puts all publish times at 00:00 UTC
+
+SEE ALSO (INSPIRATIONS)
+
+  https://beguine.net/src/kamote/index.html
+  https://zine-ssg.io/
+
+LICENSE
+
+  Copyright 2026 lochi
+
+  Permission is hereby granted, free of charge, to any person obtaining
+  a copy of this software and associated documentation files (the
+  “Software”), to deal in the Software without restriction, including
+  without limitation the rights to use, copy, modify, merge, publish,
+  distribute, sublicense, and/or sell copies of the Software, and to permit
+  persons to whom the Software is furnished to do so, subject to the
+  following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+  THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+  DEALINGS IN THE SOFTWARE.

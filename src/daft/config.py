@@ -52,7 +52,7 @@ class Config:
 
 MAIN_KEYS = [
     "site-name",  # text representation of your site's name (not the url)
-    "subdomain",  # The subdomain after the url. It should also be included in the main url
+    "subdomain",  # The subdomain after the url
     "url",  # should include https://
     "author",
     "language",
