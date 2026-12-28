@@ -1,4 +1,4 @@
-site-name skypager
+site-name daft-example
 subdomain /
 url http://localhost:1997/
 author me!!

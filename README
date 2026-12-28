@@ -14,6 +14,10 @@ EXAMPLES/DEMO SITES
   https://lochek.codeberg.page/docs/
   https://lochi-dot-jpeg.github.io/docs/ (mirror)
 
+SCREENSHOTS
+
+  https://lochi-dot-jpeg.github.io/docs/daft
+
 DEPENDENCIES
 
   - python
@@ -100,6 +104,10 @@ CREATING SITES
 LIMITATIONS 
 
   RSS feed puts all publish times at 00:00 UTC
+
+AI USAGE
+
+  No llms were used to make daft. This is real human daftness.
 
 SEE ALSO (INSPIRATIONS)
 
